@@ -15,6 +15,7 @@ import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
+from src.post_text import clean_post_text, clean_title
 from src.tech_jobs import COMPANY_STATUS, collect_jobs
 
 DRY_RUN = os.environ.get("DRY_RUN", "").lower() == "true"
@@ -31,7 +32,8 @@ def plain_post(theme, jobs):
     """Fallback post with no AI formatting, also used as the source list."""
     lines = []
     for j in jobs:
-        lines.append(j["company"] + ": " + j["title"] + " - " + j["location"] + "\n" + j["url"])
+        lines.append(j["company"] + ": " + clean_title(j["title"]) + " - " + j["location"]
+                     + "\n" + j["url"])
     return (
         "Open roles this week: " + theme + "\n\n"
         + "\n\n".join(lines)
@@ -45,7 +47,8 @@ def draft_post_with_claude(theme, jobs):
 
     client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
     job_lines = [
-        j["company"] + ": " + j["title"] + " - " + j["location"] + "\n" + j["url"] for j in jobs
+        j["company"] + ": " + clean_title(j["title"]) + " - " + j["location"] + "\n" + j["url"]
+        for j in jobs
     ]
     prompt = (
         "Write a LinkedIn post for the CareerMirror company page listing these open roles at "
@@ -60,6 +63,9 @@ def draft_post_with_claude(theme, jobs):
         "6. Do not claim any partnership with or endorsement from these companies.\n"
         "7. Never use an em-dash. Add at most 4 relevant hashtags at the very end.\n"
         "8. Max 3000 characters.\n"
+        "9. Plain text only. LinkedIn does not render Markdown, so use no asterisks, no # "
+        "headings, no underscores for emphasis and no backticks. Write each company header as "
+        "the plain company name on its own line.\n"
         "Return ONLY the post text, nothing else.\n\n"
         "Jobs:\n\n" + "\n\n".join(job_lines)
     )
@@ -120,6 +126,9 @@ def main():
     except Exception as e:  # keep the run useful if the AI call fails
         logger.warning("Claude draft failed, sending the plain list: %s", e)
         post_text = plain_post(theme, jobs)
+
+    # The text goes to LinkedIn as is, so strip Markdown markers.
+    post_text = clean_post_text(post_text)
 
     body = post_text
     if failed:

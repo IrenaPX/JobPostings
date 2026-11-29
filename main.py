@@ -4,6 +4,7 @@ import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 import anthropic
+from src.post_text import clean_post_text, clean_title
 from src.scraper import scrape_top_jobs, REGION, SEEN_COUNTRIES, WORKDAY_FAILURES
 
 REGION_LABEL = {"US": "US", "IN": "India (IDC)"}[REGION]
@@ -19,7 +20,7 @@ def draft_post_with_claude(jobs):
     # Build the job list for the prompt: each line is "Title - City, State\nURL"
     job_lines = []
     for j in jobs:
-        line = j["title"] + " - " + j["location"] + "\n" + j["url"]
+        line = clean_title(j["title"]) + " - " + j["location"] + "\n" + j["url"]
         job_lines.append(line)
     jobs_block = "\n\n".join(job_lines)
 
@@ -39,6 +40,9 @@ def draft_post_with_claude(jobs):
         "4. Short closing line encouraging people to apply.\n"
         "5. Add relevant hashtags at the end.\n"
         "6. Max 3000 characters.\n"
+        "7. Plain text only. LinkedIn does not render Markdown, so use no asterisks, no # "
+        "headings, no underscores for emphasis and no backticks. Write each category header as "
+        "plain text on its own line.\n"
         "Return ONLY the post text, nothing else.\n\n"
         "Jobs:\n\n" + jobs_block
     )
@@ -89,7 +93,8 @@ def main():
         return
 
     logger.info("Drafting post with Claude...")
-    post_text = draft_post_with_claude(jobs)
+    # The text goes to LinkedIn as is, so strip Markdown markers.
+    post_text = clean_post_text(draft_post_with_claude(jobs))
     logger.info("Post drafted (" + str(len(post_text)) + " chars)")
 
     subject = "Walmart Bot " + REGION_LABEL + " - Draft ready (" + str(len(jobs)) + " jobs)"
