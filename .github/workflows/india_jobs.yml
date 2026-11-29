@@ -2,9 +2,13 @@ name: Walmart Jobs Bot India (IDC) -- Weekly Email Draft
 
 on:
   schedule:
-    # Target Thursday 10pm Central. Set to 9:43pm (03:43 UTC) because GitHub often starts
-    # scheduled runs late, especially at the top of the hour. Shifts +1h during daylight time.
-    - cron: "43 3 * * 5"
+    # Target: in the inbox by Thursday 10pm Central. Times here are Central (see timezone),
+    # so nothing shifts at daylight saving.
+    # GitHub has been starting this repo's scheduled runs 7 to 9.5 hours late, so the run
+    # is set about 10 hours ahead: Thursday 11:43am Central. If GitHub runs on time, the
+    # email arrives Thursday midday instead.
+    - cron: "43 11 * * 4"
+      timezone: "America/Chicago"
   workflow_dispatch:
     inputs:
       dry_run:

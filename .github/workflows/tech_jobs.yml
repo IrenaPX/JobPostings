@@ -2,9 +2,16 @@ name: Tech Jobs Bot -- CareerMirror Email Draft
 
 on:
   schedule:
-    # Tuesday, Thursday and Saturday, about 6:43am Central (12:43 UTC).
-    # Each day has its own theme (see THEMES in src/tech_jobs.py).
-    - cron: "43 12 * * 2,4,6"
+    # Target: in the inbox by about 7am Central on Tuesday, Thursday and Saturday.
+    # Times here are Central (see timezone), so nothing shifts at daylight saving.
+    # GitHub has been starting this repo's scheduled runs 7 to 9.5 hours late, so the run
+    # is set about 10 hours ahead: Monday, Wednesday and Friday 8:43pm Central. If GitHub
+    # runs on time, the email arrives the evening before instead.
+    # Each day has its own theme (see THEMES in src/tech_jobs.py). The theme goes by the
+    # UTC weekday when the run starts; 8:43pm Central is already the next day in UTC, so
+    # these runs still get the Tuesday, Thursday and Saturday themes.
+    - cron: "43 20 * * 1,3,5"
+      timezone: "America/Chicago"
   workflow_dispatch:
     inputs:
       dry_run:
